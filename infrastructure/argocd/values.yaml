@@ -32,9 +32,6 @@ controller:
 server:
   extraArgs:
     - --insecure
-  service:
-    type: NodePort
-    nodePort: 30080
   httproute:
     enabled: true
     parentRefs:
@@ -44,6 +41,11 @@ server:
       namespace: envoy-gateway-system
       port: 443
       sectionName: https
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway
+      namespace: envoy-gateway-system
+      sectionName: http
     hostnames:
     - argocd.app.int.devhomelab.site
   metrics:
