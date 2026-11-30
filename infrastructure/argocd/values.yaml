@@ -46,6 +46,7 @@ server:
       name: envoy-gateway
       namespace: envoy-gateway-system
       sectionName: http
+      port: 80
     hostnames:
     - argocd.app.int.devhomelab.site
   metrics:
