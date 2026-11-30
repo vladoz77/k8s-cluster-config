@@ -6,6 +6,10 @@ crds:
 
 global:
   domain: argocd.app.int.devhomelab.site
+  image:
+    repository: quay.io/argoproj/argocd
+    tag: v3.6.3
+    imagePullPolicy: IfNotPresent
   logging:
     format: json
     level: info
@@ -48,8 +52,6 @@ server:
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8083"
-  
-    
 
 repoServer:
   volumes:
