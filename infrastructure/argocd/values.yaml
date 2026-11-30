@@ -6,6 +6,7 @@ crds:
 
 global:
   domain: argocd.app.int.devhomelab.site
+  
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.3
@@ -16,6 +17,8 @@ global:
 
 configs:
   cm:
+    additionalUrls: |
+      - https://argocd.devhomelab.site
     application.resourceTrackingMethod: annotation
     controller.diff.server.side: "true"
   secret:
@@ -49,6 +52,7 @@ server:
       port: 80
     hostnames:
     - argocd.app.int.devhomelab.site
+    - argocd.devhomelab.site
   metrics:
     enabled: true
     service:
