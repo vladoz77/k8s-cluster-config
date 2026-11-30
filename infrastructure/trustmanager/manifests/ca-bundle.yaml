@@ -1,12 +1,13 @@
+#trustmanager/manifests/ca-bundle.yaml
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
   name: trust-ca
 spec:
   sources:
-  - secret:
-      name: ca-secret
-      key: tls.crt
+  - configMap:
+      name: step-ca-root
+      key: root_ca.crt
   target:
     configMap:
       key: trust-bundle.pem
