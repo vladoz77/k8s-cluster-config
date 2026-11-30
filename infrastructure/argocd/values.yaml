@@ -44,15 +44,8 @@ server:
       namespace: envoy-gateway-system
       port: 443
       sectionName: https
-    - group: gateway.networking.k8s.io
-      kind: Gateway
-      name: envoy-gateway
-      namespace: envoy-gateway-system
-      sectionName: http
-      port: 80
     hostnames:
     - argocd.app.int.devhomelab.site
-    - argocd.devhomelab.site
   metrics:
     enabled: true
     service:
@@ -103,3 +96,21 @@ applicationSet:
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8080"
+
+extraObjects:
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: argocd-public
+      namespace: argocd
+    spec:
+      parentRefs:
+        - name: envoy-gateway
+          namespace: envoy-gateway-system
+          sectionName: http
+      hostnames:
+        - argocd.devhomelab.site
+      rules:
+        - backendRefs:
+            - name: argocd-server
+              port: 80
