@@ -10,12 +10,6 @@ metadata:
   labels:
     app: argocd
 spec:
-  # ignoreDifferences:
-  # - group: gateway.networking.k8s.io
-  #   kind: HTTPRoute
-  #   jqPathExpressions:
-  #     - '.spec.parentRefs[].group'
-  #     - '.spec.parentRefs[].kind'
   project: infrastructure
   sources:
   - repoURL: https://github.com/vladoz77/k8s-cluster-config.git
@@ -23,7 +17,7 @@ spec:
     ref: myRepo
   - repoURL: https://argoproj.github.io/argo-helm
     chart: argo-cd
-    targetRevision: 9.5.17
+    targetRevision: 10.20.0
     helm:
       valueFiles:
         - $myRepo/infrastructure/argocd/values.yaml

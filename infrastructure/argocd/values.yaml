@@ -2,10 +2,10 @@ nameOverride: argocd
 fullnameOverride: argocd
 
 crds:
-  keep: false
+  keep: true
 
 global:
-  domain: argocd.dev.local
+  domain: argocd.app.int.devhomelab.site
   logging:
     format: json
     level: info
@@ -28,6 +28,9 @@ controller:
 server:
   extraArgs:
     - --insecure
+  service:
+    type: NodePort
+    nodePort: 30080
   httproute:
     enabled: true
     parentRefs:
@@ -45,6 +48,7 @@ server:
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8083"
+  
     
 
 repoServer:
