@@ -1,0 +1,13 @@
+#gateway/manifests/cert.yaml
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-app
+  namespace: envoy-gateway-system
+spec:
+  secretName: wildcard-app-tls
+  dnsNames:
+    - "*.app.int.devhomelab.site"
+  issuerRef:
+    kind: ClusterIssuer
+    name: step-ca
