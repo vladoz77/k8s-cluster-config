@@ -1,0 +1,20 @@
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: step-ca
+spec:
+  acme:
+    server: https://ca.int.devhomelab.site/acme/acme/directory
+    email: admin@devhomelab.site
+    privateKeySecretRef:
+      name: step-ca-account-key
+    caBundle: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUJwekNDQVU2Z0F3SUJBZ0lSQU5YMitIQ0JuY0ZzNFQ0MWNYZGNGTnd3Q2dZSUtvWkl6ajBFQXdJd01qRVQKTUJFR0ExVUVDaE1LU0c5dFpVeGhZaUJEUVRFYk1Ca0dBMVVFQXhNU1NHOXRaVXhoWWlCRFFTQlNiMjkwSUVOQgpNQjRYRFRJMk1UQXlNekE0TlRnMU1Wb1hEVE0yTVRBeU1EQTROVGcxTVZvd01qRVRNQkVHQTFVRUNoTUtTRzl0ClpVeGhZaUJEUVRFYk1Ca0dBMVVFQXhNU1NHOXRaVXhoWWlCRFFTQlNiMjkwSUVOQk1Ga3dFd1lIS29aSXpqMEMKQVFZSUtvWkl6ajBEQVFjRFFnQUVPSEt4OWNXa1NSWG1QdUZvVENRaTdBTWxSc3RzNmVEekVqNlg1MTNYVGFGQgpvM1ozd2NlYjhkemtKY0hsY1YzOHR6cWxuT2N2d2MrOERGRG5VejhFSEtORk1FTXdEZ1lEVlIwUEFRSC9CQVFECkFnRUdNQklHQTFVZEV3RUIvd1FJTUFZQkFmOENBUUV3SFFZRFZSME9CQllFRkFnck0wY0hhaWhud3ZNKzVpdnMKV0hwd1JXS0NNQW9HQ0NxR1NNNDlCQU1DQTBjQU1FUUNJRGx1Sy8rakIxQThGR2FqM211R0FwTm9KRE1wVG1hOApWRXpEWjJldFdwRnVBaUE1U3lGeXZMRXc1QU42VStETm00VHhsMVlNbFhoUlhLVnhXREk5c0ttZWNRPT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+    solvers:
+      - dns01:
+          rfc2136:
+            nameserver: 10.10.0.254:53
+            tsigKeyName: cert-manager
+            tsigAlgorithm: HMACSHA256
+            tsigSecretSecretRef:
+              name: tsig-cert-manager
+              key: secret
