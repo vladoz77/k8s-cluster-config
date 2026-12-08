@@ -4,7 +4,7 @@ metadata:
   name: step-ca
 spec:
   acme:
-    server: https://ca.int.devhomelab.site/acme/acme/directory
+    server: https://ca.int.devhomelab.site:9000/acme/acme/directory
     email: admin@devhomelab.site
     privateKeySecretRef:
       name: step-ca-account-key
