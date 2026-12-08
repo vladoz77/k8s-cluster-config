@@ -14,5 +14,5 @@ roleRef:
   name: system:auth-delegator
 subjects:
   - kind: ServiceAccount
-    name: eso-vault
+    name: eso
     namespace: external-secrets
