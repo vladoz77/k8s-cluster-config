@@ -16,5 +16,5 @@ spec:
             tsigKeyName: cert-manager
             tsigAlgorithm: HMACSHA256
             tsigSecretSecretRef:
-              name: tsig-cert-manager
+              name: tsig-secret
               key: secret
