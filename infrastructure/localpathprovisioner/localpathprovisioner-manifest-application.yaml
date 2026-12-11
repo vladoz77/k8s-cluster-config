@@ -19,10 +19,17 @@ spec:
     server: "https://kubernetes.default.svc"
     namespace: local-path-storage
   syncPolicy:
-    automated:
+    automated: 
       prune: true
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - PruneLast=true
       - ServerSideApply=true
-      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 5
+      refresh: true      
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
