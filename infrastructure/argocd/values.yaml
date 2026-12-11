@@ -21,8 +21,11 @@ configs:
       - https://argocd.devhomelab.site
     application.resourceTrackingMethod: annotation
     controller.diff.server.side: "true"
-  secret:
-    argocdServerAdminPassword: "$2a$10$S6gJky57fHflfWp7RC7Y6OLTN1I6VMRelH/jsNP3DCxOyVf5JVf9a"
+    admin.enabled: "false"
+    accounts.vlad: login, apiKey
+  rbac:
+    policy.csv: |
+      g, vlad, role:admin
 controller:
   replicas: 1
   metrics:
@@ -98,6 +101,7 @@ applicationSet:
         prometheus.io/port: "8080"
 
 extraObjects:
+# HttpRoute for ArgoCD server
   - apiVersion: gateway.networking.k8s.io/v1
     kind: HTTPRoute
     metadata:
@@ -114,3 +118,27 @@ extraObjects:
         - backendRefs:
             - name: argocd-server
               port: 80
+
+# Secret for ArgoCD accounts (vlad)              
+  - apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: argocd-accounts
+      namespace: argocd
+    spec:
+      refreshInterval: 1h
+      secretStoreRef:
+        kind: ClusterSecretStore
+        name: vault         
+      target:
+        name: argocd-secret
+        creationPolicy: Merge
+      data:
+        - secretKey: accounts.vlad.password
+          remoteRef:
+            key: dev/k8s/argocd/user         
+            property: password-hash
+        - secretKey: accounts.vlad.passwordMtime
+          remoteRef:
+            key: dev/k8s/argocd/user
+            property: password-mtime
