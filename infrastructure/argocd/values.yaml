@@ -20,9 +20,10 @@ configs:
     additionalUrls: |
       - https://argocd.devhomelab.site
     application.resourceTrackingMethod: annotation
-    controller.diff.server.side: "true"
     admin.enabled: "false"
     accounts.vlad: login, apiKey
+  params:
+    controller.diff.server.side: "true"
   rbac:
     policy.csv: |
       g, vlad, role:admin
