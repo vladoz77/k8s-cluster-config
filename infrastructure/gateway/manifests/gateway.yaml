@@ -4,6 +4,9 @@ metadata:
   name: envoy-gateway
   namespace: envoy-gateway-system
 spec:
+  infrastructure:
+    annotations:
+      metallb.io/loadBalancerIPs: 192.168.2.150
   gatewayClassName: envoy-gateway-class
   listeners:
   - name: http
