@@ -177,12 +177,14 @@ data:
       scheme: http
       kubernetes_sd_configs:
       - role: endpoints
+        namespaces:
+          names: [calico-system, tigera-gateway]
       relabel_configs:
-      - source_labels: [__meta_kubernetes_namespace]
-        regex: tigera-gateway|calico-system
-        action: keep
       - source_labels: [__meta_kubernetes_service_name]
-        regex: calico-felix-metrics|calico-typha-metrics|calico-kube-controllers-metrics
+        regex: felix-metrics-svc|typha-metrics-svc|calico-kube-controllers-metrics
+        action: keep
+      - source_labels: [__meta_kubernetes_endpoint_port_name]
+        regex: .+
         action: keep
       - source_labels: [__meta_kubernetes_pod_node_name]
         target_label: node
