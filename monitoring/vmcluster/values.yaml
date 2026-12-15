@@ -1,0 +1,95 @@
+vmselect:
+  enabled: true
+  replicaCount: 2
+  name: vmselect
+  fullnameOverride: vmselect
+  extraArgs:
+    replicationFactor: 2
+    dedup.minScrapeInterval: 10s
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8481"
+  podDisruptionBudget:            
+    enabled: true
+    maxUnavailable: 1
+  horizontalPodAutoscaler:
+    enabled: true
+    maxReplicas: 5
+    minReplicas: 2
+    metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+vminsert:
+  enabled: true
+  name: vminsert
+  fullnameOverride: vminsert
+  replicaCount: 2
+  extraArgs:
+    replicationFactor: 2
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8480"
+  podDisruptionBudget:           
+    enabled: true
+    maxUnavailable: 1
+  horizontalPodAutoscaler:
+    enabled: true
+    maxReplicas: 5
+    minReplicas: 2
+    metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+vmstorage:
+  enabled: true
+  name: vmstorage
+  replicaCount: 3
+  fullnameOverride: vmstorage
+  extraArgs:
+    retentionPeriod: 30d
+    dedup.minScrapeInterval: 10s
+    storage.minFreeDiskSpaceBytes: 1GB
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8482"
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchExpressions:
+          - key: app
+            operator: In
+            values: [ vmstorage ]
+        topologyKey: kubernetes.io/hostname
+  persistentVolume:
+    enabled: true
+    storageClass: local-path
+    mountPath: /storage
+    size: 20Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 500M
+    limits:
+      memory: 1000M

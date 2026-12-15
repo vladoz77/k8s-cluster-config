@@ -1,0 +1,73 @@
+replicaCount: 1
+mode: statefulSet
+
+rbac:
+  create: true
+  extraRules:
+  - apiGroups: [""]
+    resources: ["nodes/proxy", "nodes/metrics"]
+    verbs: ["get"]
+
+statefulSet:
+  clusterMode: false
+  replicationFactor: 1
+
+nameOverride: vmagent
+fullnameOverride: vmagent
+
+annotations:
+  configmap.reloader.stakater.com/reload: "vmagent-config,kubernetes-scrape-config"
+
+extraArgs:
+  envflag.enable: true
+  envflag.prefix: VM_
+  loggerFormat: json
+  httpListenAddr: :8429
+  promscrape.dropOriginalLabels: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 512Mi   
+
+extraVolumeMounts:
+- name: kubernetes-scrape-config
+  mountPath: /configs
+
+extraVolumes:
+- name: kubernetes-scrape-config
+  configMap:
+    name: kubernetes-scrape-config
+
+remoteWrite:
+- url: "http://vminsert.monitoring.svc.cluster.local.:8480/insert/0/prometheus/api/v1/write"
+
+service:
+  enabled: true
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8429"
+
+route:
+  enabled: true
+  parentRefs:
+  - name: envoy-gateway
+    namespace: envoy-gateway-system
+    sectionName: https
+    port: 443
+  hostnames:
+  - vmagent.app.int.devhomelab.site
+
+persistentVolume:
+  enabled: true
+  size: 1Gi
+  storageClassName: local-path
+
+config:
+  global:
+    scrape_interval: 15s
+  scrape_configs: []
+  scrape_config_files:
+  - /configs/*.yaml
