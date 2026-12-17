@@ -23,6 +23,15 @@ vmselect:
         target:
           type: Utilization
           averageUtilization: 70
+  route:
+    enabled: true
+    parentRefs:
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+      sectionName: https
+      port: 443
+    hostnames:
+    - vm.app.int.devhomelab.site
   resources:
     requests:
       cpu: 100m
