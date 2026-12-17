@@ -46,6 +46,9 @@ server:
   - name: calico-rules
     configMap:
       name: calico-rules
+  - name: control-plane-rules
+    configMap:
+      name: control-plane-rules
 
   extraVolumeMounts:
   - name: node-rules
@@ -58,6 +61,8 @@ server:
     mountPath: /rules/vmagent-rules
   - name: calico-rules
     mountPath: /rules/calico-rules
+  - name: control-plane-rules
+    mountPath: /rules/control-plane-rules
 
   service:
     enabled: true
