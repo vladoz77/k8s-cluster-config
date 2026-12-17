@@ -1,0 +1,88 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: node-rules
+  namespace: monitoring
+data:
+  node-alert.yaml: |
+    groups:
+    - name: node.alert
+      rules:
+      - alert: HostOutOfMemory
+        expr: |
+          node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100 < 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.instance }}: меньше 10% свободной памяти (сейчас {{ $value | humanize }})'
+      
+      - alert: HostOutOfDiskSpace
+        expr: |
+          node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|msdosfs|ramfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|msdosfs|ramfs"} * 100 < 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.instance }}: меньше 10% на {{ $labels.mountpoint }} (сейчас {{ $value | humanize }})'
+      
+      - alert: HostOutOfInodes
+        expr: |
+          node_filesystem_files_free{fstype!~"tmpfs|overlay|squashfs|msdosfs|ramfs"} / node_filesystem_files{fstype!~"tmpfs|overlay|squashfs|msdosfs|ramfs"} * 100 < 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.instance }}: меньше 10% inodes на {{ $labels.mountpoint }} (сейчас {{ $value | humanize }})'
+      
+      - alert: HostUnusualDiskReadRate
+        expr: |
+          sum by (instance) (rate(node_disk_read_bytes_total[5m])) / 1024 / 1024 > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.instance }}: чтение с диска больше 50 MB/s (сейчас {{ $value | humanize }})'
+      
+      - alert: HostUnusualDiskWriteRate
+        expr: |
+          sum by (instance) (rate(node_disk_written_bytes_total[5m])) / 1024 / 1024 > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.instance }}: запись на диск больше 50 MB/s (сейчас {{ $value | humanize }})'
+      
+      - alert: HostHighCpuLoad
+        expr: |
+          1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.instance }}: CPU занят больше чем на 80%'
+      
+      - alert: HostCpuHighIowait
+        expr: |
+          avg by (instance) (rate(node_cpu_seconds_total{mode="iowait"}[5m])) * 100 > 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.instance }}: iowait больше 10% (сейчас {{ $value | humanize }})'
+      
+      - alert: HostUnusualDiskIo
+        expr: |
+          rate(node_disk_io_time_seconds_total[5m]) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.instance }}: диск {{ $labels.device }} занят больше 50% времени'
+  
+  node-rules.yaml: |
+    groups:
+    - name: node.record
+      rules:
+      - record: job:node_memory_MemFree_bytes:percent
+        expr: 100 - (100 * node_memory_MemFree_bytes / node_memory_MemTotal_bytes)

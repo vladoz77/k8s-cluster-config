@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vmcluster-rules
+  namespace: monitoring
+data:
+  vmcluster-alert.yaml: |
+    groups:
+    - name: vmcluster
+      rules:
+      - alert: VMstorageReplicasMissing
+        expr: |
+          count(vm_app_version{version=~"^vmstorage.*"}) < 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'vmstorage: живых реплик меньше 3'
+      
+      - alert: VMstorageAbsent
+        expr: |
+          absent(vm_app_version{version=~"^vmstorage.*"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Нет ни одной метрики от vmstorage'
+      
+      - alert: VMinsertReplicasMissing
+        expr: |
+          count(vm_app_version{version=~"^vminsert.*"}) < 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'vminsert: живых реплик меньше 2'
+      
+      - alert: VMinsertAbsent
+        expr: |
+          absent(vm_app_version{version=~"^vminsert.*"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Нет ни одной метрики от vminsert'
+      
+      - alert: VMselectReplicasMissing
+        expr: |
+          count(vm_app_version{version=~"^vmselect.*"}) < 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'vmselect: живых реплик меньше 2'
+      
+      - alert: VMselectAbsent
+        expr: |
+          absent(vm_app_version{version=~"^vmselect.*"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Нет ни одной метрики от vmselect'
+      - alert: VMStorageUnreachable
+        expr: |
+          vm_rpc_vmstorage_is_reachable == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'vminsert не видит vmstorage {{ $labels.addr }}'
+      
+      - alert: VMStorageReadOnly
+        expr: |
+          vm_storage_is_read_only == 1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'vmstorage в режиме read-only: {{ $labels.pod }}{{ $labels.instance }}'
+      
+      - alert: VMStorageDiskFull
+        expr: |
+          vm_free_disk_space_bytes / (vm_free_disk_space_bytes + sum without(type) (vm_data_size_bytes)) < 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Свободно меньше 20% диска: {{ $labels.pod }}{{ $labels.instance }}'
+      
+      - alert: VMInsertRowsDropped
+        expr: |
+          increase(vm_rpc_rows_dropped_on_overload_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'vminsert отбрасывает строки: {{ $labels.pod }}{{ $labels.instance }}'
+      
+      - alert: VMRequestErrors
+        expr: |
+          sum by (job, instance, path) (rate(vm_http_request_errors_total[5m])) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Ошибки запросов {{ $labels.path }} на {{ $labels.instance }}'

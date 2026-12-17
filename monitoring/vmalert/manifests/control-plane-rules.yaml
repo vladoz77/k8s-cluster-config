@@ -1,0 +1,221 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: control-plane-rules
+  namespace: monitoring
+data:
+  control-plane-alert.yaml: |
+    groups:
+    - name: kube-scheduler
+      rules:
+      - alert: KubeSchedulerAbsent
+        expr: |
+          absent(up{job="kube-scheduler"} == 1)
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "kube-scheduler недоступен"
+          description: "Нет ни одного доступного таргета kube-scheduler. Проверьте поды и scrape-конфиг vmagent."
+      - alert: KubeSchedulerPodsUnschedulable
+        expr: |
+          sum(scheduler_pending_pods{queue="unschedulable"}) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Есть неразмещённые поды"
+          description: "Подов в очереди unschedulable: {{ $value | humanize }}. Смотрите kubectl describe pod."
+      - alert: KubeSchedulerErrors
+        expr: |
+          sum by (instance) (rate(scheduler_schedule_attempts_total{result="error"}[5m])) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ошибки планирования на {{ $labels.instance }}"
+          description: "Проверьте логи kube-scheduler."
+    - name: kube-controller-manager
+      rules:
+      - alert: KubeControllerManagerAbsent
+        expr: |
+          absent(up{job="kube-controller-manager"} == 1)
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "kube-controller-manager недоступен"
+          description: "Нет ни одного доступного таргета kube-controller-manager. Проверьте поды и scrape-конфиг vmagent."
+      - alert: KubeControllerWorkqueueBacklog
+        expr: |
+          sum by (instance, name) (workqueue_depth{job="kube-controller-manager"}) > 100
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Растёт очередь {{ $labels.name }}"
+          description: "В очереди {{ $value | humanize }} элементов. Проверьте логи и нагрузку на API server."
+    - name: coredns
+      rules:
+      - alert: CoreDNSAbsent
+        expr: |
+          absent(up{job="coredns"} == 1)
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "coredns недоступен"
+          description: "Нет ни одного доступного таргета coredns. Проверьте поды и scrape-конфиг vmagent."
+      - alert: CoreDNSPanics
+        expr: |
+          increase(coredns_panics_total[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "CoreDNS panic на {{ $labels.instance }}"
+          description: "Проверьте логи CoreDNS."
+      - alert: CoreDNSServfail
+        expr: |
+          sum(rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum(rate(coredns_dns_responses_total[5m])) > 0.03
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Много SERVFAIL в CoreDNS"
+          description: "Доля SERVFAIL: {{ $value | humanizePercentage }}. Проверьте upstream DNS."
+      - alert: CoreDNSLatencyHigh
+        expr: |
+          histogram_quantile(0.99, sum by (le, instance) (rate(coredns_dns_request_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CoreDNS отвечает медленно на {{ $labels.instance }}"
+          description: "p99: {{ $value | humanizeDuration }}."
+      - alert: CoreDNSUpstreamsBroken
+        expr: |
+          increase(coredns_forward_healthcheck_broken_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Upstream DNS недоступны"
+          description: "CoreDNS не прошёл healthcheck ни одного upstream-сервера."
+    - name: etcd
+      rules:
+      - alert: EtcdAbsent
+        expr: |
+          absent(up{job="etcd"} == 1)
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "etcd недоступен"
+          description: "Нет ни одного доступного таргета etcd. Проверьте поды и scrape-конфиг vmagent."
+      - alert: EtcdMemberDown
+        expr: |
+          up{job="etcd"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "etcd {{ $labels.instance }} недоступен"
+          description: "Метрики не собираются. Проверьте сервис etcd, ноду и порт метрик."
+      - alert: EtcdNoLeader
+        expr: |
+          etcd_server_has_leader == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "etcd {{ $labels.instance }} не имеет лидера"
+          description: "Участник не видит лидера. Проверьте сеть между участниками и состояние диска."
+      - alert: EtcdLeaderChanges
+        expr: |
+          increase(etcd_server_leader_changes_seen_total[1h]) > 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "Частые смены лидера в etcd {{ $labels.instance }}"
+          description: "Смен лидера за час: {{ $value | humanize }}. Возможны проблемы с сетью или диском."
+      - alert: EtcdDatabaseNearQuota
+        expr: |
+          etcd_mvcc_db_total_size_in_bytes / etcd_server_quota_backend_bytes > 0.8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "База etcd {{ $labels.instance }} заполняется"
+          description: "Занято {{ $value | humanizePercentage }} квоты. Выполните compaction и defrag или увеличьте quota."
+      - alert: EtcdDatabaseCritical
+        expr: |
+          etcd_mvcc_db_total_size_in_bytes / etcd_server_quota_backend_bytes > 0.95
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "База etcd {{ $labels.instance }} почти заполнена"
+          description: "Занято {{ $value | humanizePercentage }} квоты. etcd может перестать принимать записи."
+      - alert: EtcdSlowWalFsync
+        expr: |
+          histogram_quantile(0.99, sum by (le, instance) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m]))) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Медленный WAL fsync на {{ $labels.instance }}"
+          description: "p99: {{ $value | humanizeDuration }}. Проверьте IOPS и другие процессы на диске."
+      - alert: EtcdVerySlowWalFsync
+        expr: |
+          histogram_quantile(0.99, sum by (le, instance) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m]))) > 0.5
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Медленный WAL fsync на {{ $labels.instance }}"
+          description: "p99: {{ $value | humanizeDuration }}. Проверьте IOPS и другие процессы на диске."
+      - alert: EtcdSlowBackendCommit
+        expr: |
+          histogram_quantile(0.99, sum by (le, instance) (rate(etcd_disk_backend_commit_duration_seconds_bucket[5m]))) > 0.25
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Медленный backend commit на {{ $labels.instance }}"
+          description: "p99: {{ $value | humanizeDuration }}. Проверьте IOPS и другие процессы на диске."
+      - alert: EtcdHighPeerLatency
+        expr: |
+          histogram_quantile(0.99, sum by (le, instance, To) (rate(etcd_network_peer_round_trip_time_seconds_bucket[5m]))) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая задержка между участниками etcd"
+          description: "{{ $labels.instance }} -> {{ $labels.To }}: p99 {{ $value | humanizeDuration }}. Проверьте сеть."
+      - alert: EtcdPendingProposals
+        expr: |
+          etcd_server_proposals_pending > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Накопление pending proposals на {{ $labels.instance }}"
+          description: "Ожидают обработки: {{ $value | humanize }}. Возможны медленный диск или нехватка ресурсов."
+      - alert: EtcdFailedProposals
+        expr: |
+          increase(etcd_server_proposals_failed_total[15m]) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Отклонённые proposals на {{ $labels.instance }}"
+          description: "За 15 минут: {{ $value | humanize }}. Проверьте кворум и смены лидера."
+      - alert: EtcdMemberUnhealthy
+        expr: |
+          increase(etcd_server_health_failures[5m]) > 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Участник etcd {{ $labels.instance }} нездоров"
+          description: "Неудачных health check за 5 минут: {{ $value | humanize }}. Проверьте логи и сеть."

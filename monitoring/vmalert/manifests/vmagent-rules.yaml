@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vmagent-rules
+  namespace: monitoring
+data:
+  vmagent-alert.yaml: |
+    groups:
+    - name: vmagent
+      rules:
+      - alert: VMAgentAbsent
+        expr: |
+          absent(vm_app_version{version=~"^vmagent.*"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Нет метрик от vmagent'
+      
+      - alert: VMAgentPacketsDropped
+        expr: |
+          increase(vmagent_remotewrite_packets_dropped_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'vmagent теряет данные: {{ $labels.pod }}{{ $labels.instance }}'
+      
+      - alert: VMAgentQueueDropped
+        expr: |
+          increase(vm_persistentqueue_bytes_dropped_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Переполнена очередь на диске: {{ $labels.pod }}{{ $labels.instance }}'
+      
+      - alert: VMAgentQueueGrowing
+        expr: |
+          sum by (instance, url) (vmagent_remotewrite_pending_data_bytes) > 100e6
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Очередь remote write растёт: {{ $labels.instance }}'
+      
+      - alert: VMAgentRemoteWriteErrors
+        expr: |
+          sum by (instance, url) (rate(vmagent_remotewrite_requests_total{status_code!~"2.."}[5m])) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Ошибки remote write: {{ $labels.instance }}'
+      
+      - alert: TargetDown
+        expr: |
+          up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Таргет {{ $labels.job }} / {{ $labels.instance }} недоступен'

@@ -1,0 +1,77 @@
+serviceAccount:
+  create: false
+
+server:
+  nameOverride: vmalert
+  fullnameOverride: vmalert
+  replicaCount: 1
+
+  datasource:
+    url: "http://vmselect.monitoring.svc.cluster.local.:8481/select/0/prometheus"
+
+  remoteWrite:
+    url: "http://vminsert.monitoring.svc.cluster.local.:8480/insert/0/prometheus"
+
+  remoteRead:
+    url: "http://vmselect.monitoring.svc.cluster.local.:8481/select/0/prometheus"
+
+  # Дополнительные параметры
+  extraArgs:
+    evaluationInterval: 1m
+    configCheckInterval: 1m
+    external.url: https://rules.app.int.devhomelab.site
+    rule:
+    - /rules/*/*.yaml
+
+  resources:
+    requests:
+      cpu: 15m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+  extraVolumes:
+  - name: node-rules
+    configMap:
+      name: node-rules
+  - name: kubernetes-rules
+    configMap:
+      name: kubernetes-rules
+  - name: vmcluster-rules
+    configMap:
+      name: vmcluster-rules
+  - name: vmagent-rules
+    configMap:
+      name: vmagent-rules
+  - name: calico-rules
+    configMap:
+      name: calico-rules
+
+  extraVolumeMounts:
+  - name: node-rules
+    mountPath: /rules/node-rules
+  - name: kubernetes-rules
+    mountPath: /rules/minio-rules
+  - name: vmcluster-rules
+    mountPath: /rules/vmcluster-rules
+  - name: vmagent-rules
+    mountPath: /rules/vmagent-rules
+  - name: calico-rules
+    mountPath: /rules/calico-rules
+
+  service:
+    enabled: true
+    annotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8880"
+
+  route:
+    enabled: true
+    parentRefs:
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+    hostnames:
+    - alert.app.int.devhomelab.site
+
+alertmanager:
+  enabled: true
