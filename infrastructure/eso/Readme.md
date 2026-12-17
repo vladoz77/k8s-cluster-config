@@ -44,7 +44,7 @@ kubectl config view --raw --minify \
   -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d > ca.crt
 
 vault write auth/dev/config \
-  kubernetes_host="https://<API_SERVER>:6443" \
+  kubernetes_host="https://192.168.2.11:6443" \
   kubernetes_ca_cert=@ca.crt
 
 vault write auth/dev/role/eso \

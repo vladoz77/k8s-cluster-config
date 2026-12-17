@@ -14,42 +14,7 @@ spec:
   sources:
   - repoURL: https://github.com/vladoz77/k8s-cluster-config.git
     targetRevision: HEAD 
-    ref: myRepoapiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: vmagent-manifest
-  namespace: argocd
-  annotations:
-    argocd.argoproj.io/sync-wave: "2"
-  finalizers:
-    - resources-finalizer.argocd.argoproj.io/background
-  labels:
-    app: vmagent
-spec:
-  project: monitoring
-  sources:
-  - repoURL: https://github.com/vladoz77/k8s-cluster-config.git
-    targetRevision: HEAD 
-    path: monitoring/vmagent/manifests
-  destination:
-    server: "https://kubernetes.default.svc"
-    namespace: monitoring
-  syncPolicy:
-    automated: 
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
-      - PruneLast=true
-      - ServerSideApply=true
-    retry:
-      limit: 5
-      refresh: true      
-      backoff:
-        duration: 10s
-        factor: 2
-        maxDuration: 3m
-
+    ref: myRepo
   - repoURL: https://victoriametrics.github.io/helm-charts
     chart: victoria-metrics-alert
     targetRevision: 0.55.0
