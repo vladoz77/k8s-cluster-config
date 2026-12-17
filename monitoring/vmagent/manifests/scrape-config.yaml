@@ -212,6 +212,9 @@ data:
         - source_labels: [__meta_kubernetes_service_name]
           regex: typha-metrics-svc
           action: keep
+        - source_labels: [__address__]
+          regex: .+:9093
+          action: keep
         - source_labels: [__meta_kubernetes_pod_name]
           target_label: pod
 
