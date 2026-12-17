@@ -182,6 +182,9 @@ data:
         - source_labels: [__meta_kubernetes_service_name]
           regex: felix-metrics-svc
           action: keep
+        - source_labels: [__address__]
+          regex: .+:9091
+          action: keep
         - source_labels: [__meta_kubernetes_namespace]
           target_label: namespace
         - source_labels: [__meta_kubernetes_service_name]
@@ -199,6 +202,9 @@ data:
       relabel_configs:
         - source_labels: [__meta_kubernetes_service_name]
           regex: calico-kube-controllers-metrics
+          action: keep
+        - source_labels: [__address__]
+          regex: .+:9094
           action: keep
         - source_labels: [__meta_kubernetes_pod_name]
           target_label: pod
