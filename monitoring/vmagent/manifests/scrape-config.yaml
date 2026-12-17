@@ -173,29 +173,47 @@ data:
         target_label: node
 
   calico-scrape-config.yaml: |
-    - job_name: calico
-      scheme: http
+    - job_name: calico-node
       kubernetes_sd_configs:
-      - role: endpoints
-        namespaces:
-          names: [calico-system, tigera-gateway]
+        - role: endpoints
+          namespaces:
+            names: [calico-system]
+      relabel_configs: &calico_relabel
+        - source_labels: [__meta_kubernetes_service_name]
+          regex: felix-metrics-svc
+          action: keep
+        - source_labels: [__meta_kubernetes_namespace]
+          target_label: namespace
+        - source_labels: [__meta_kubernetes_service_name]
+          target_label: service
+        - source_labels: [__meta_kubernetes_pod_name]
+          target_label: pod
+        - source_labels: [__meta_kubernetes_pod_node_name]
+          target_label: node
+
+    - job_name: calico-kube-controllers
+      kubernetes_sd_configs:
+        - role: endpoints
+          namespaces:
+            names: [calico-system]
       relabel_configs:
-      - source_labels: [__meta_kubernetes_service_name]
-        regex: felix-metrics-svc|typha-metrics-svc|calico-kube-controllers-metrics
-        action: keep
-      - source_labels: [__address__]
-        regex: '.+:(9091|9093|9094)'
-        action: keep
-      - source_labels: [__meta_kubernetes_pod_node_name]
-        target_label: node
-      - source_labels: [__meta_kubernetes_namespace]
-        target_label: namespace
-      - source_labels: [__meta_kubernetes_service_name]
-        target_label: service
-      - source_labels: [__meta_kubernetes_pod_name]
-        target_label: pod
-      - source_labels: [__meta_kubernetes_pod_container_name]
-        target_label: container
+        - source_labels: [__meta_kubernetes_service_name]
+          regex: calico-kube-controllers-metrics
+          action: keep
+        - source_labels: [__meta_kubernetes_pod_name]
+          target_label: pod
+
+    - job_name: calico-typha
+      kubernetes_sd_configs:
+        - role: endpoints
+          namespaces:
+            names: [calico-system]
+      relabel_configs:
+        - source_labels: [__meta_kubernetes_service_name]
+          regex: typha-metrics-svc
+          action: keep
+        - source_labels: [__meta_kubernetes_pod_name]
+          target_label: pod
 
   kube-state-metrics-scrape-config.yaml: |
     - job_name: kube-state-metrics
