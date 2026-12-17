@@ -26,7 +26,7 @@ data:
           summary: 'Метрики Felix не собираются'
       - alert: CalicoFelixNotInSync
         expr: |
-          felix_resync_state != 3
+          felix_resync_state{job="calico-node"} != 3
         for: 10m
         labels:
           severity: warning
