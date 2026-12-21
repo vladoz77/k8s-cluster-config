@@ -1,5 +1,7 @@
 replicaCount: 1
-mode: statefulSet
+mode: deployment
+persistentVolume:
+  enabled: false
 
 rbac:
   create: true
@@ -59,11 +61,6 @@ route:
     port: 443
   hostnames:
   - vmagent.app.int.devhomelab.site
-
-persistentVolume:
-  enabled: true
-  size: 1Gi
-  storageClassName: local-path
 
 config:
   global:
