@@ -21,7 +21,7 @@ server:
     configCheckInterval: 1m
     external.url: https://rules.app.int.devhomelab.site
     rule:
-    - /rules/*/*.yaml
+      - /rules/*/*.yaml
 
   resources:
     requests:
@@ -31,38 +31,38 @@ server:
       memory: 128Mi
 
   extraVolumes:
-  - name: node-rules
-    configMap:
-      name: node-rules
-  - name: kubernetes-rules
-    configMap:
-      name: kubernetes-rules
-  - name: vmcluster-rules
-    configMap:
-      name: vmcluster-rules
-  - name: vmagent-rules
-    configMap:
-      name: vmagent-rules
-  - name: calico-rules
-    configMap:
-      name: calico-rules
-  - name: control-plane-rules
-    configMap:
-      name: control-plane-rules
+    - name: node-rules
+      configMap:
+        name: node-rules
+    - name: kubernetes-rules
+      configMap:
+        name: kubernetes-rules
+    - name: vmcluster-rules
+      configMap:
+        name: vmcluster-rules
+    - name: vmagent-rules
+      configMap:
+        name: vmagent-rules
+    - name: calico-rules
+      configMap:
+        name: calico-rules
+    - name: control-plane-rules
+      configMap:
+        name: control-plane-rules
 
   extraVolumeMounts:
-  - name: node-rules
-    mountPath: /rules/node-rules
-  - name: kubernetes-rules
-    mountPath: /rules/minio-rules
-  - name: vmcluster-rules
-    mountPath: /rules/vmcluster-rules
-  - name: vmagent-rules
-    mountPath: /rules/vmagent-rules
-  - name: calico-rules
-    mountPath: /rules/calico-rules
-  - name: control-plane-rules
-    mountPath: /rules/control-plane-rules
+    - name: node-rules
+      mountPath: /rules/node-rules
+    - name: kubernetes-rules
+      mountPath: /rules/minio-rules
+    - name: vmcluster-rules
+      mountPath: /rules/vmcluster-rules
+    - name: vmagent-rules
+      mountPath: /rules/vmagent-rules
+    - name: calico-rules
+      mountPath: /rules/calico-rules
+    - name: control-plane-rules
+      mountPath: /rules/control-plane-rules
 
   service:
     enabled: true
@@ -73,14 +73,15 @@ server:
   route:
     enabled: true
     parentRefs:
-    - name: envoy-gateway
-      namespace: envoy-gateway-system
+      - name: envoy-gateway
+        namespace: envoy-gateway-system
     hostnames:
-    - alert.app.int.devhomelab.site
+      - alert.app.int.devhomelab.site
 
 alertmanager:
   enabled: true
-  extraObjects:
+
+extraObjects:
   - apiVersion: gateway.networking.k8s.io/v1
     kind: HTTPRoute
     metadata:
@@ -88,15 +89,15 @@ alertmanager:
       namespace: monitoring
     spec:
       parentRefs:
-      - name: envoy-gateway
-        namespace: envoy-gateway-system
+        - name: envoy-gateway
+          namespace: envoy-gateway-system
       hostnames:
-      - alertmanager.app.int.devhomelab.site
+        - alertmanager.app.int.devhomelab.site
       rules:
-      - matches:
-        - path:
-            type: PathPrefix
-            value: /
-        backendRefs:
-        - name: vmalert-victoria-metrics-alert-alertmanager
-          port: 9093
+        - matches:
+            - path:
+                type: PathPrefix
+                value: /
+          backendRefs:
+            - name: vmalert-victoria-metrics-alert-alertmanager
+              port: 9093
