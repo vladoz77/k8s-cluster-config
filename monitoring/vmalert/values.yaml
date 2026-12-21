@@ -80,11 +80,23 @@ server:
 
 alertmanager:
   enabled: true
-  port: 9093
-  route:
-    enabled: true
-    parentRefs: 
-    - name: envoy-gateway
-      namespace: envoy-gateway-system
-    hostnames: 
-    - alertmanager.app.int.devhomelab.site
+  extraObjects:
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: alertmanager
+      namespace: monitoring
+    spec:
+      parentRefs:
+      - name: envoy-gateway
+        namespace: envoy-gateway-system
+      hostnames:
+      - alertmanager.app.int.devhomelab.site
+      rules:
+      - matches:
+        - path:
+            type: PathPrefix
+            value: /
+        backendRefs:
+        - name: vmalert-victoria-metrics-alert-alertmanager
+          port: 9093
