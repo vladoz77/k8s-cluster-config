@@ -54,7 +54,7 @@ server:
     - name: node-rules
       mountPath: /rules/node-rules
     - name: kubernetes-rules
-      mountPath: /rules/minio-rules
+      mountPath: /rules/kubernetes-rules
     - name: vmcluster-rules
       mountPath: /rules/vmcluster-rules
     - name: vmagent-rules
