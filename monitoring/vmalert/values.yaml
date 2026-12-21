@@ -80,6 +80,7 @@ server:
 
 alertmanager:
   enabled: true
+  port: 9093
   route:
     enabled: true
     parentRefs: 
