@@ -80,3 +80,10 @@ server:
 
 alertmanager:
   enabled: true
+  route:
+    enabled: true
+    parentRefs: 
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+    hostnames: 
+    - alertmanager.app.int.devhomelab.site
