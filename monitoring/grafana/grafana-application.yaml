@@ -10,7 +10,7 @@ metadata:
   labels:
     app: argocd
 spec:
-  project: infrastructure
+  project: monitoring
   sources:
   - repoURL: https://github.com/vladoz77/k8s-cluster-config.git
     targetRevision: HEAD 
