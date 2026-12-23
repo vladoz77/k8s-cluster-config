@@ -6,6 +6,7 @@ metadata:
 spec:
   sourceRepos:
   - ghcr.io/prometheus-community/charts
+  - ghcr.io/grafana-community/helm-charts
   - https://victoriametrics.github.io/helm-charts
   - https://github.com/vladoz77/k8s-cluster-config.git
   destinations:
