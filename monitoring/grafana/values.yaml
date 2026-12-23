@@ -106,8 +106,13 @@ extraObjects:
         name: vault         
       target:
         name: grafana-admin
-        creationPolicy: Merge
-      dataFrom:
-      - extract:
-          key: /dev/k8s/monitoring/grafana/admin-user
+      data:
+      - secretKey: admin-user
+        remoteRef:
+          key: dev/k8s/monitoring/grafana/admin-user
+          property: grafana-user
+      - secretKey: admin-password
+        remoteRef:
+          key: dev/k8s/monitoring/grafana/admin-user
+          property: grafana-password
       
