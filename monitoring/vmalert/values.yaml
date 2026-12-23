@@ -80,6 +80,7 @@ server:
 
 alertmanager:
   enabled: true
+  fullnameOverride: alertmanager
 
 extraObjects:
   - apiVersion: gateway.networking.k8s.io/v1
