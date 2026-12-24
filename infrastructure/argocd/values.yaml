@@ -22,11 +22,13 @@ configs:
     application.resourceTrackingMethod: annotation
     admin.enabled: "false"
     accounts.vlad: login, apiKey
+    accounts.radar: apiKey
   params:
     controller.diff.server.side: "true"
   rbac:
     policy.csv: |
       g, vlad, role:admin
+      g, radar, role:readonly
 controller:
   replicas: 1
   metrics:
