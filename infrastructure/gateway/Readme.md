@@ -1,66 +1,57 @@
 # Envoy Gateway
 
-Входная точка кластера на Gateway API. TLS завершается на Gateway wildcard-сертификатом от step-ca.
+## Назначение
 
-## Файлы
+Предоставляет входящий HTTP/HTTPS-трафик через Gateway API и TLS-сертификат
+для wildcard-доменов.
 
-| Файл | Sync-wave | Назначение |
-|---|---|---|
-| `gateway-crd-application.yaml` | 1 | CRD Gateway API и Envoy Gateway (`gateway-crds-helm` v1.8.0) |
-| `gateway-application.yaml` | 4 | контроллер (`gateway-helm` v1.8.0, `skipCrds: true`) |
-| `gateway-manifest-application.yaml` | 8 | синхронизирует `manifests/` |
-| `manifests/gatewayclass.yaml` | | `GatewayClass` `envoy-gateway-class` |
-| `manifests/gateway.yaml` | | `Gateway` `envoy-gateway` |
-| `manifests/cert.yaml` | | сертификат `*.app.int.devhomelab.site` |
+## Архитектура
 
-CRD вынесены отдельно: они нужны уже при старте cert-manager (волна 3).
-Для этого в `gateway-crd-application.yaml` должны быть включены
-`crds.gatewayAPI.enabled` и `crds.envoyGateway.enabled`.
-
-## Зависимости
-
-- `ClusterIssuer` `step-ca` (cert-manager);
-- MetalLB: выдаёт внешний IP для Gateway;
-- DNS: `*.app.int.devhomelab.site` указывает на этот IP.
-
-## Listeners
-
-| Имя | Порт | Hostname | TLS |
-|---|---|---|---|
-| `http` | 80 | любой | нет |
-| `https` | 443 | `*.app.int.devhomelab.site` | Secret `wildcard-app-tls` |
-
-Маршруты принимаются из всех namespace. Wildcard покрывает только один уровень:
-`argocd.app.int.devhomelab.site` подходит, `a.b.app.int.devhomelab.site` нет.
-
-## Публикация приложения
-
-```yaml
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: example
-  namespace: default
-spec:
-  parentRefs:
-    - name: envoy-gateway
-      namespace: envoy-gateway-system
-      sectionName: https
-  hostnames:
-    - example.app.int.devhomelab.site
-  rules:
-    - backendRefs:
-        - name: example
-          port: 80
+```mermaid
+flowchart TD
+    DNS["DNS"] --> LB["MetalLB VIP"]
+    LB --> GW["Envoy Gateway :80/:443"]
+    GW --> Route["HTTPRoute"]
+    Cert["cert-manager"] --> TLS["wildcard-app-tls"]
+    TLS --> GW
 ```
 
-## Проверка
+## Локальный запуск
 
 ```bash
-kubectl get crd | grep -E 'gateway\.(networking\.k8s\.io|envoyproxy\.io)'
-kubectl get gatewayclass                       # ACCEPTED: True
-kubectl get gateway -n envoy-gateway-system    # ADDRESS и PROGRAMMED: True
-kubectl get certificate -n envoy-gateway-system
-kubectl get httproute -A
-kubectl logs -n envoy-gateway-system deploy/envoy-gateway --tail=100
+kubectl apply -f bootstrap/infrastucture.yaml
+kubectl get applications -n argocd envoy-gateway envoy-gateway-crds envoy-gateway-manifest
 ```
+
+## Переменные окружения
+
+| Имя | Обязательность | Дефолт | Описание |
+|---|---|---|---|
+| `N/A` | Нет | `N/A` | Переменные окружения не используются |
+
+## Деплой
+
+- Chart: `gateway-helm`, версия `v1.8.0`;
+- CRD chart: `gateway-crds-helm`, версия `v1.8.0`;
+- namespace: `envoy-gateway-system`;
+- listeners: `HTTP :80`, `HTTPS :443`;
+- hostname HTTPS: `*.app.int.devhomelab.site`;
+- TLS secret: `wildcard-app-tls`;
+- VIP: `192.168.2.150`.
+
+Проверка:
+
+```bash
+kubectl get gatewayclass,gateway,httproute -A
+kubectl get certificate -n envoy-gateway-system
+kubectl get secret wildcard-app-tls -n envoy-gateway-system
+```
+
+## Частые ошибки
+
+| Ошибка | Проверка |
+|---|---|
+| `GatewayClass` не найден | Синхронизация CRD и приложения `envoy-gateway-crds` |
+| Route не связан с Gateway | Совпадение namespace, listener `sectionName` и `parentRefs` |
+| `Certificate` не готов | Состояние cert-manager и ClusterIssuer `step-ca` |
+| VIP недоступен | MetalLB pool и аннотация Gateway |

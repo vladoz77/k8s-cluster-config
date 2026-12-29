@@ -1,52 +1,55 @@
 # Local Path Provisioner
 
-Динамически создаёт PersistentVolume в локальной директории ноды.
+## Назначение
 
-## Файлы
+Создаёт `PersistentVolume` из локальных каталогов нод и объявляет StorageClass
+`local-path` как StorageClass по умолчанию.
 
-| Файл | Sync-wave | Назначение |
-|---|---|---|
-| `localpathprovisioner-manifest-application.yaml` | 1 | синхронизирует `manifests/` |
-| `manifests/localpathprovision.yaml` | | RBAC, Deployment (`v0.0.37`), StorageClass, ConfigMap |
+## Архитектура
 
-## Параметры
-
-| Параметр | Значение |
-|---|---|
-| Namespace | `local-path-storage` |
-| StorageClass | `local-path` |
-| Путь на нодах | `/opt/local-path-provisioner` |
-| `volumeBindingMode` | `WaitForFirstConsumer` (том создаётся на ноде, куда назначен под) |
-| `reclaimPolicy` | `Delete` (удаление PVC удаляет данные) |
-
-## Ограничения
-
-- Данные лежат на одной ноде и не реплицируются. Под с таким томом привязан к этой ноде,
-  при её потере теряются и данные. Нужны резервные копии.
-- Размер из PVC не ограничивает фактическое использование диска.
-
-## Использование
-
-```yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: example
-spec:
-  storageClassName: local-path
-  accessModes: ["ReadWriteOnce"]
-  resources:
-    requests:
-      storage: 1Gi
+```mermaid
+flowchart LR
+    PVC["PersistentVolumeClaim"] --> Provisioner["local-path-provisioner"]
+    Provisioner --> PV["PersistentVolume"]
+    PV --> Host["/opt/local-path-provisioner"]
 ```
 
-PVC остаётся в `Pending`, пока его не использует хотя бы один под. Это ожидаемо.
-
-## Проверка
+## Локальный запуск
 
 ```bash
-kubectl get pods -n local-path-storage
-kubectl get storageclass
-kubectl get pvc,pv -A
-kubectl logs -n local-path-storage deploy/local-path-provisioner --tail=100
+kubectl apply -f bootstrap/infrastucture.yaml
+kubectl get application -n argocd localpathprovision-manifest
 ```
+
+## Переменные окружения
+
+| Имя | Обязательность | Дефолт | Описание |
+|---|---|---|---|
+| `POD_NAMESPACE` | Да | namespace Pod | Namespace для provisioner |
+| `CONFIG_MOUNT_PATH` | Да | `/etc/config/` | Путь к конфигурации |
+| `HEALTH_PORT` | Да | `8080` | Порт health/endpoints |
+
+## Деплой
+
+- namespace: `local-path-storage`;
+- image: `docker.io/rancher/local-path-provisioner:v0.0.37`;
+- StorageClass: `local-path`;
+- reclaimPolicy: `Delete`;
+- volumeBindingMode: `WaitForFirstConsumer`;
+- базовый каталог ноды: `/opt/local-path-provisioner`.
+
+Проверка:
+
+```bash
+kubectl get storageclass
+kubectl get pods -n local-path-storage
+kubectl get pvc,pv -A
+```
+
+## Частые ошибки
+
+| Ошибка | Проверка |
+|---|---|
+| PVC остаётся Pending | Наличие StorageClass `local-path` и доступного узла |
+| Provisioner не запускается | RBAC и ConfigMap `local-path-config` |
+| Данные исчезли после удаления PVC | Для StorageClass установлен `reclaimPolicy: Delete` |

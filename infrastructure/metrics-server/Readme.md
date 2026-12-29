@@ -1,30 +1,49 @@
 # Metrics Server
 
-Собирает CPU и память с kubelet и отдаёт их через Metrics API
-(`kubectl top`, HPA). Историю не хранит и не заменяет мониторинг.
+## Назначение
 
-## Файлы
+Предоставляет CPU/memory метрики kubelet для `kubectl top` и HPA.
 
-| Файл | Sync-wave | Назначение |
-|---|---|---|
-| `metrics-server-application.yaml` | 1 | чарт `metrics-server` 3.13.1 в `kube-system` |
+## Архитектура
 
-## Параметры
+```mermaid
+flowchart LR
+    Kubelet["kubelet"] --> Metrics["Metrics Server"]
+    Metrics --> Kubectl["kubectl top"]
+    Metrics --> HPA["HorizontalPodAutoscaler"]
+```
 
-| Параметр | Зачем |
-|---|---|
-| `--kubelet-insecure-tls` | не проверять сертификат kubelet (по умолчанию он самоподписанный) |
-| `metrics.enabled: true` | доступ к метрикам самого metrics-server |
-
-`--kubelet-insecure-tls` допустим в хомлабе, но не в production. Чтобы убрать флаг,
-включите в kubelet `serverTLSBootstrap: true` и настройте одобрение serving CSR.
-
-## Проверка
+## Локальный запуск
 
 ```bash
-kubectl get deploy metrics-server -n kube-system
-kubectl get apiservice v1beta1.metrics.k8s.io   # AVAILABLE: True
+kubectl apply -f bootstrap/infrastucture.yaml
+kubectl get application -n argocd metrics-server
+```
+
+## Переменные окружения
+
+| Имя | Обязательность | Дефолт | Описание |
+|---|---|---|---|
+| `N/A` | Нет | `N/A` | Переменные окружения не используются |
+
+## Деплой
+
+- Chart: `metrics-server`, версия `3.13.1`;
+- namespace: `kube-system`;
+- sync-wave: `1`;
+- аргумент: `--kubelet-insecure-tls`.
+
+Проверка:
+
+```bash
+kubectl get pods -n kube-system -l app.kubernetes.io/name=metrics-server
 kubectl top nodes
 kubectl top pods -A
-kubectl logs -n kube-system deploy/metrics-server --tail=100
 ```
+
+## Частые ошибки
+
+| Ошибка | Проверка |
+|---|---|
+| `MetricsAPI not available` | Логи metrics-server и доступность kubelet |
+| Kubelet TLS ошибка | Аргумент `--kubelet-insecure-tls` и network |
